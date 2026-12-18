@@ -367,13 +367,13 @@ const hermesStatus      = document.getElementById('hermes-status');
 const DEFAULTS = {
   // General
   serverUrl: 'http://localhost:1234',
-  selectedModel: 'google/gemma-4-26b-a4b',
+  selectedModel: 'qwen4-35b-a3b',
   temperature: '0.7',
   theme: 'amber',
   msgMaxWidth: '85',
   sidebarVisible: '0',
   // Image analysis / vision
-  imageAnalysisModel: 'google/gemma-4-26b-a4b',
+  imageAnalysisModel: 'qwen4-35b-a3b',
   modelVisionOverrides: JSON.stringify({
     'nvidia/nemotron-3-nano-4b': 'no',
     'google/gemma-4-26b-a4b': 'yes',

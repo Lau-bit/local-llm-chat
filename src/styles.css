@@ -475,6 +475,14 @@ body.analysis-mode #sidebar-area:not(.collapsed) #chat-list {
 
 .chat-item-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+.chat-item-date {
+  flex-shrink: 0; margin-left: 8px;
+  font-size: 11px; color: var(--text-muted); white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.chat-item-date:empty { display: none; }
+.chat-item:hover .chat-item-date { display: none; }
+
 .chat-item-actions { display: none; align-items: center; gap: 2px; margin-left: 4px; flex-shrink: 0; }
 .chat-item:hover .chat-item-actions { display: flex; }
 
@@ -1904,8 +1912,8 @@ body.streaming .msg-edit-btn, body.streaming .msg-resend-btn { display: none !im
 }
 
 /* Reasoning is not a context source: separate it from the group of five so the row reads
-   as "sources … | thinking" rather than as six interchangeable toggles. */
-#reasoning-toggle { margin-left: 4px; }
+   as "thinking | sources …" rather than as six interchangeable toggles. */
+#reasoning-toggle { margin-right: 4px; }
 
 .cm-check {
   display: inline-flex; align-items: center; gap: 5px;

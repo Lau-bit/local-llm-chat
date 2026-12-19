@@ -6217,6 +6217,14 @@ function createChatItem(chat) {
   titleEl.className = 'chat-item-title';
   titleEl.textContent = chat.title || 'Untitled';
 
+  const dateEl = document.createElement('span');
+  dateEl.className = 'chat-item-date';
+  const created = chat.created ? new Date(chat.created) : null;
+  if (created && !Number.isNaN(created.getTime())) {
+    dateEl.textContent = formatChatListDate(created);
+    dateEl.title = created.toLocaleString();
+  }
+
   const actions = document.createElement('div');
   actions.className = 'chat-item-actions';
 
@@ -6254,10 +6262,27 @@ function createChatItem(chat) {
   actions.appendChild(privateBtn);
   actions.appendChild(deleteBtn);
   item.appendChild(titleEl);
+  item.appendChild(dateEl);
   item.appendChild(actions);
 
   item.addEventListener('click', () => loadChatById(chat.id));
   return item;
+}
+
+// Sidebar date: time of day for today's chats, "Yesterday", day + month within the
+// current year, and the full date for anything older. The tooltip carries the exact time.
+function formatChatListDate(date) {
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const dayMs = 24 * 60 * 60 * 1000;
+  if (date >= startOfToday) {
+    return date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  }
+  if (date >= new Date(startOfToday.getTime() - dayMs)) return 'Yesterday';
+  if (date.getFullYear() === now.getFullYear()) {
+    return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  }
+  return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 function startRenameChat(item, chatId, titleEl) {

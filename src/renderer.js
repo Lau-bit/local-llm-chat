@@ -6198,7 +6198,41 @@ async function saveCurrentChat() {
   }
 }
 
+// Titles and summaries written by chat-history's scheduled run (chat_summaries in
+// lib.rs). A written title stands in for the automatic one - the first 60 characters
+// of the first message - and only while the chat still has it: `was` is the title it
+// replaces, so a chat the user renames shows the user's name from then on.
+let chatSummaries = {};
+
+function writtenTitle(chat) {
+  const s = chatSummaries[chat.id];
+  return s?.title && s.was === (chat.title || '') ? s.title : '';
+}
+
+function chatDisplayTitle(chat) {
+  return writtenTitle(chat) || chat.title || 'Untitled';
+}
+
+function applyChatTitle(titleEl, chat) {
+  titleEl.textContent = chatDisplayTitle(chat);
+  const summary = chatSummaries[chat.id]?.summary || '';
+  titleEl.title = [summary, writtenTitle(chat) && chat.title ? `Started with: ${chat.title}` : ''].filter(Boolean).join('\n\n');
+}
+
+// The run writes while the app is open, so coming back to the window picks up new names.
+async function refreshChatSummaries() {
+  const next = await window.api.loadChatSummaries().catch(() => null);
+  if (!next || JSON.stringify(next) === JSON.stringify(chatSummaries)) return;
+  chatSummaries = next;
+  document.querySelectorAll('.chat-item').forEach(item => {
+    const titleEl = item.querySelector('.chat-item-title');
+    if (titleEl && item.chat) applyChatTitle(titleEl, item.chat);
+  });
+}
+window.addEventListener('focus', refreshChatSummaries);
+
 async function loadChats() {
+  chatSummaries = await window.api.loadChatSummaries().catch(() => ({})) || {};
   const chats = await window.api.listChats().catch(() => []);
   chatListEl.innerHTML = '';
   if (!chats || chats.length === 0) return;
@@ -6212,10 +6246,11 @@ function createChatItem(chat) {
   const item = document.createElement('div');
   item.className = 'chat-item';
   item.dataset.chatId = chat.id;
+  item.chat = chat;
 
   const titleEl = document.createElement('span');
   titleEl.className = 'chat-item-title';
-  titleEl.textContent = chat.title || 'Untitled';
+  applyChatTitle(titleEl, chat);
 
   const dateEl = document.createElement('span');
   dateEl.className = 'chat-item-date';
@@ -6251,7 +6286,7 @@ function createChatItem(chat) {
   deleteBtn.textContent = '×';
   deleteBtn.addEventListener('click', (e) => {
     e.stopPropagation();
-    showConfirmDialog(`Delete "${chat.title || 'this chat'}"?`, async () => {
+    showConfirmDialog(`Delete "${chatDisplayTitle(chat)}"?`, async () => {
       await window.api.deleteChat(chat.id);
       item.remove();
       if (currentChat?.id === chat.id) startNewChat();
@@ -6297,10 +6332,15 @@ function startRenameChat(item, chatId, titleEl) {
 
   async function commit() {
     const newTitle = input.value.trim() || currentTitle;
-    await window.api.renameChat(chatId, newTitle);
+    // Leaving the box without a change must not turn a written title into the user's own.
+    if (newTitle !== currentTitle) {
+      await window.api.renameChat(chatId, newTitle);
+      if (item.chat) item.chat.title = newTitle;
+      if (currentChat?.id === chatId) currentChat.title = newTitle;
+    }
     input.replaceWith(titleEl);
-    titleEl.textContent = newTitle;
-    if (currentChat?.id === chatId) currentChat.title = newTitle;
+    if (item.chat) applyChatTitle(titleEl, item.chat);
+    else titleEl.textContent = newTitle;
   }
 
   input.addEventListener('blur', commit);
@@ -6332,7 +6372,7 @@ async function renderBranchBar() {
     tab.className = 'branch-tab';
     if (sibling.id === currentChat.id) tab.classList.add('active');
     tab.textContent = `v${idx + 1}`;
-    tab.title = sibling.title || `Branch ${idx + 1}`;
+    tab.title = writtenTitle(sibling) || sibling.title || `Branch ${idx + 1}`;
     tab.addEventListener('click', () => loadChatById(sibling.id));
     branchBar.appendChild(tab);
   });
@@ -8845,7 +8885,8 @@ async function addChatToSidebar() {
     chatListEl.insertBefore(item, chatListEl.firstChild);
   } else {
     const titleEl = existing.querySelector('.chat-item-title');
-    if (titleEl) titleEl.textContent = currentChat.title || 'Untitled';
+    existing.chat = currentChat;
+    if (titleEl) applyChatTitle(titleEl, currentChat);
   }
   setActiveChatItem(currentChat.id);
 }
@@ -8944,7 +8985,7 @@ async function openHiddenChats() {
 
       const titleEl = document.createElement('span');
       titleEl.className = 'unhide-item-title';
-      titleEl.textContent = chat.title || 'Untitled';
+      applyChatTitle(titleEl, chat);
 
       const openBtn = document.createElement('button');
       openBtn.className = 'unhide-item-open';

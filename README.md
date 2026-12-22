@@ -11,6 +11,8 @@ Built with [Tauri 2](https://tauri.app) + vanilla HTML/CSS/JS frontend and a Rus
 - Connects to any OpenAI-compatible local server
 - Streaming responses with autoscroll
 - Chat history stored as plain `.txt` files
+- Shows written titles and summaries (hover) when `data/chat-summaries.json` exists in the app-data
+  folder; chat-history's scheduled run writes it. A chat you rename keeps your name
 - Branch / edit messages (forks conversation into a new chat)
 - Private (hidden) chats
 - Read marker

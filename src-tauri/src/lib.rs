@@ -3685,6 +3685,19 @@ fn chat_meta_load(app: AppHandle, chat_id: String) -> Result<Value, String> {
     Ok(Value::Array(entries))
 }
 
+/// Titles and summaries a batch job wrote for these chats (chat-history's
+/// tools/summarize.mjs): `{chats: {<id>: {title?, was?, summary}}}`. Only read here.
+/// A missing or half-written file means there are none, never an error.
+#[tauri::command]
+fn chat_summaries(app: AppHandle) -> Value {
+    fs::read_to_string(data_dir(&app).join("chat-summaries.json"))
+        .ok()
+        .and_then(|text| serde_json::from_str::<Value>(&text).ok())
+        .and_then(|v| v.get("chats").cloned())
+        .filter(Value::is_object)
+        .unwrap_or_else(|| json!({}))
+}
+
 #[tauri::command]
 fn shell_open_external(url: String) -> Result<(), String> {
     if !(url.starts_with("https://") || url.starts_with("http://")) {
@@ -4450,6 +4463,7 @@ pub fn run() {
             chat_set_branch_group,
             chat_meta_record,
             chat_meta_load,
+            chat_summaries,
             analysis_import,
             analysis_list,
             analysis_build_chunks,
